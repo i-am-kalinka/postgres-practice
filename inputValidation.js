@@ -1,10 +1,9 @@
-function isValid(input) {
+export function isValid(input) {
     const value = Number(input);
     if (
         value <= 0 ||
         !Number.isInteger(value) ||
-        !Number.isFinite(value) ||
-        value > 9999  // How do I know PostgreSQL's INTEGER range?
+        value > 2147483647 // PostgreSQL's upper INTEGER range
     ) {
         return false;
     }

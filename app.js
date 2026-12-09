@@ -1,18 +1,32 @@
-// import express from "express";
-
+// CommonJS
+/*
 const express = require("express");
 const pool = require("./db");
+*/
+
+import express from "express";
+import pool from "./db.js";
+
+import { isValid } from "./inputValidation.js";
 
 const app = express();
 
+
 // Dynamic price filtering
 app.get("/products/search", async (req, res) => {
-    const minPrice = Number(req.query.minPrice);  // Query prameter
+    const data = req.query.minPrice;  // Query prameter
+    if (
+        typeof data !== "string" ||
+        data.trim() === ""
+    ) {
+        return res.status(400).json({ error: "Invalid input" });
+    }
+    const minPrice = Number(data);
     if (
         minPrice < 0 ||
         !Number.isFinite(minPrice)
     ) {
-        return res.status(400).err({ error: "Invalid price" });
+        return res.status(400).json({ error: "Invalid price" });
     }
     try {
         const result = await pool.query(`
@@ -33,7 +47,7 @@ app.get("/products/search", async (req, res) => {
 // One specific product
 app.get("/products/:id", async (req, res) => {
     const id = Number(req.params.id);  // Path parameter
-    if (!Number.isInteger(id) || id <= 0) {
+    if ( !isValid(id) ) {
         return res.status(400).json({ error: "Invalid id" });
     }
     try {
@@ -85,7 +99,9 @@ app.get("/products", async (req, res) => {
         return res.status(200).json(allProducts);
     } catch(err) {
         console.error(err);
-        return res.status(500).json({ error: "Database operation failed"})
+        return res.status(500).json({ 
+            error: "Database operation failed"
+        })
     }
 });
 
