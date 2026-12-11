@@ -1,5 +1,9 @@
+/* CommonJS */
 // const client = require("./db");
-const pool = require("./db");
+// const pool = require("./db");
+
+
+import pool from "./db.js";
 
 async function main() {
     try {
@@ -42,8 +46,75 @@ async function main() {
     }
 }
 
-main();
+// main();
 
 
 // Start runtime, load envirnoment variables, execute javascript file
 // node --env-file=.env index.js
+
+
+
+
+async function practice() {
+    try {
+        console.log("Connected to PostgreSQL");
+
+        const q1 = await pool.query(`
+            INSERT INTO constraint_products (sku, name, price, stock_quantity
+            )
+            VALUES (
+                'HS-001, 'Headset', 50, 30
+            )
+            RETURNING *
+        `);
+        const q2 = await pool.query(`
+            INSERT INTO constraint_products (
+                sku, price, stock_quantity
+            )
+            VALUES (
+                'HS-002, 50, 30
+            )
+            RETURNING *
+        `);
+        const q3 = await pool.query(`
+            INSERT INTO constraint_products (
+                sku, name, price, stock_quantity
+            )
+            VALUES (
+                'HS-002, 'Headset', -50, 30
+            )
+            RETURNING *
+        `);
+        const q4 = await pool.query(`
+            INSERT INTO constraint_products (
+                sku, name, price, stock_quantity
+            )
+            VALUES (
+                'HS-002, 'Headset', 50, 2147483648
+            )
+            RETURNING *
+        `);
+        const q5 = await pool.query(`
+            INSERT INTO constraint_products_v2 (
+                sku, name, price, stock_quantity
+            )
+            VALUES (
+                'HS-001, 'Headset', 50, 30
+            )
+            RETURNING *
+        `);
+
+        console.log(q1.rows);
+        console.log(q2.rows);
+        console.log(q3.rows);
+        console.log(q4.rows);
+        console.log(q5.rows);
+
+    } catch (error) {
+        console.error(error);
+    } finally {
+        await pool.end();
+    }
+}
+
+practice();
