@@ -20,22 +20,13 @@ console.log(idValid("Infinity"));  //false
 console.log(idValid("2147483648"));  //false
 */
 
-
-export function priceValid(input) {
-    const value = Number(input);
-    if (
-        !Number.isFinite(value) ||  // Nan, +Inf, -Inf
-        value <= 0
-    ) {
-        return false;
-    }
-    const rounded = Math.round(value * 100) / 100;  // 2 decimals
-    if (
-        rounded > 99999999.99  // NUMERIC(10,2) range
-    ) {
-        return false;
-    }
-    return true;
+export function priceValid(value) {
+    return (
+        Number.isFinite(value) &&
+        value > 0 &&
+        value <= 99999999.99 &&
+        Number(value.toFixed(2)) === value
+    );
 }
 /*
 console.log(priceValid("5"));  //true

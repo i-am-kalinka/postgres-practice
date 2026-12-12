@@ -119,7 +119,7 @@ app.post("/products", async (req, res) => {
             error: "Invalid name"
         });
     }
-    name.trim();
+    name = name.trim();
     if (name === "") {
         return res.status(400).json({
             error: "Empty name"
@@ -187,7 +187,7 @@ app.patch("/products/:id", async (req, res) => {
                 error: "Missing id" 
             });
         }
-        const updatedProduct = result.rows;
+        const updatedProduct = result.rows[0];
         return res.status(200).json(updatedProduct);
     } catch(err) {
         console.error(err);
@@ -229,16 +229,16 @@ app.delete("/products/:id", async (req, res) => {
 
 
 app.post("/constraint_products", async (req, res) => {
-    const { sku, name, price, stock_quantity } = req.body;
+    const { sku, name, price, stock_quantity } = req.body ?? {};
 
     if (
         typeof sku !== "string"
     ) {
         return res.status(400).json({
-            error: "Invalid name"
+            error: "Invalid sku"
         });
     }
-    sku.trim();
+    sku = sku.trim();
     if (sku === "") {
         return res.status(400).json({
             error: "Empty name"
@@ -252,7 +252,7 @@ app.post("/constraint_products", async (req, res) => {
             error: "Invalid name"
         });
     }
-    name.trim();
+    name = name.trim();
     if (name === "") {
         return res.status(400).json({
             error: "Empty name"
@@ -287,7 +287,7 @@ app.post("/constraint_products", async (req, res) => {
         return res.status(201).json(result.rows[0]);
     } catch(err) {
         if (
-            // err.code === "23505" &&
+            err.code === "23505" &&
             err.constraint === "constraint_products_sku_unique"
         ) {
             return res.status(409).json({
@@ -307,3 +307,15 @@ app.post("/constraint_products", async (req, res) => {
 app.listen(3000, () => {
     console.log("Server running on port 3000");
 });
+
+
+
+/*
+Challange 178
+
+Use ALTER TABLE on this, to prevent NULL values from being accepted.
+A CHECK evaluates to true for a NULL value.
+
+price NUMERIC(10,2) CHECK (price > 0),
+stock_quantity INTEGER CHECK (stock_quantity >= 0)
+*/
