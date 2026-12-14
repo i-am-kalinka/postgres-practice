@@ -91,16 +91,3 @@ ORDER BY warehouse_id;
 SELECT SUM(stock_quantity) AS total_stock
 FROM warehouse_inventory;
 */
-
-
-/*
-const responses = await Promise.all([
-    fetch("http://localhost:3000/products"),
-    fetch("http://localhost:3000/products")
-]);
-
-for (const response of responses) {
-    console.log(response.status);
-    console.log(await response.json());
-}
-*/

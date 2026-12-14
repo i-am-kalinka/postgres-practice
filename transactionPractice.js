@@ -4,7 +4,7 @@ node --env-file=.env transactionPractice.js
 
 import pool from  "./db.js";
 
-import { idValid } from "./inputValidation.js";
+import { idValid as isPositiveInteger } from "./inputValidation.js";
 
 import express from "express";
 
@@ -13,14 +13,13 @@ const app = express();
 app.use( express.json() );
 
 app.post("/inventory/transfers", async (req, res) => {
-    const { sourceId: source_id, destinationId: destination_id, quantity } = req.body ?? {};
+    const { sourceId, destinationId, quantity } = req.body ?? {};
 
     if (
-        !idValid(source_id) ||
-        !idValid(destination_id) ||
-        Number(source_id) === Number(destination_id) ||
-        !Number.isInteger(quantity) ||
-        quantity <= 0
+        !isPositiveInteger(sourceId) ||
+        !isPositiveInteger(destinationId) ||
+        Number(sourceId) === Number(destinationId) ||
+        !isPositiveInteger(quantity)
     ) {
         return res.status(400).json({ error: "Inavilid input" });
     }
@@ -31,24 +30,24 @@ app.post("/inventory/transfers", async (req, res) => {
 
         await client.query(`BEGIN`);
 
-        const q1 = await client.query(`
+        const deductionResult = await client.query(`
             UPDATE warehouse_inventory
             SET stock_quantity = stock_quantity - $2
             WHERE warehouse_id = $1
                 AND stock_quantity >= $2
             RETURNING *
-        `, [source_id, quantity]);
+        `, [sourceId, quantity]);
 
-        console.log(q1.rows);
+        console.log(deductionResult.rows);
 
-        if (q1.rowCount === 0) {
-            const q1c = await client.query(`
+        if (deductionResult.rowCount === 0) {
+            const sourceResult = await client.query(`
                 SELECT *
                 FROM warehouse_inventory
                 WHERE warehouse_id = $1
-            `, [source_id]);
+            `, [sourceId]);
 
-            if (q1c.rows.length === 0) {
+            if (sourceResult.rows.length === 0) {
                 await client.query("ROLLBACK");
 
                 return res.status(404).json({ error: "Warehouse doesn't exist" });
@@ -58,26 +57,26 @@ app.post("/inventory/transfers", async (req, res) => {
             return res.status(409).json({ error: "Insufficient stock" });
         }
 
-        const q2 = await client.query(`
+        const additionResult = await client.query(`
             UPDATE warehouse_inventory
             SET stock_quantity = stock_quantity + $2
             WHERE warehouse_id = $1
             RETURNING *
-        `, [destination_id, quantity]);
+        `, [destinationId, quantity]);
 
-        console.log(q2.rows);
+        console.log(additionResult.rows);
 
-        if (q2.rowCount === 0) {
+        if (additionResult.rowCount === 0) {
             await client.query("ROLLBACK");
 
-            return res.status(404).json({ error: "Second operation failed" });
+            return res.status(404).json({ error: "Destination warehouse not found" });
         }
 
         await client.query(`COMMIT`);
 
         return res.status(200).json({
-            source: q1.rows[0],
-            destination: q2.rows[0]
+            source: deductionResult.rows[0],
+            destination: additionResult.rows[0]
         });
 
     } catch(err) {
@@ -104,3 +103,43 @@ app.post("/inventory/transfers", async (req, res) => {
 app.listen(3000, () => {
     console.log("Server running on port 3000");
 });
+
+
+/*
+SELECT
+    pid,
+    state,
+    xact_start,
+    query
+FROM pg_stat_activity
+WHERE datname = current_database()
+    AND pid <> pg_backend_pid();
+*/
+
+
+async function concurrencyTest(url, options) {
+    const responses = await Promise.all([
+        fetch(url, options),
+        fetch(url, options)
+    ]);
+
+    for (const response of responses) {
+        console.log(response.status);
+        console.log(await response.json());
+    }
+}
+
+const testUrl = "http://localhost:3000/inventory/transfers";
+const testOptions = {
+    method: "POST",
+    headers: {
+        "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+        "sourceId": 1,
+        "destinationId": 2,
+        "quantity": 30
+    })
+};
+
+concurrencyTest(testUrl, testOptions);
