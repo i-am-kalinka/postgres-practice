@@ -39,3 +39,15 @@ console.log(priceValid(""));  //false
 console.log(priceValid("Infinity"));  //false
 console.log(priceValid("999999990.99"));  //false
 */
+
+function check(input) {
+    const n = Number(input);
+    if (
+    !Number.isFinite(n) ||
+    n < 0
+    ) {
+        return false;
+    }
+    return true;
+}
+console.log( check("-5") );
