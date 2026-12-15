@@ -9,6 +9,15 @@ export function idValid(input) {
     }
     return true;
 }
+
+export function isPositiveInteger(value) {
+    return (
+        Number.isInteger(value) &&
+        value > 0 &&
+        value <= 2147483647
+    );
+}
+
 /*
 console.log(idValid("5"));  //true
 console.log(idValid("0"));  //false

@@ -4,7 +4,7 @@ node --env-file=.env transactionPractice.js
 
 import pool from  "./db.js";
 
-import { idValid as isPositiveInteger } from "./inputValidation.js";
+import { isPositiveInteger } from "./inputValidation.js";
 
 import express from "express";
 
