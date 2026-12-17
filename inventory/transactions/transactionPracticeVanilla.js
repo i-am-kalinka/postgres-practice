@@ -2,7 +2,7 @@
 node --env-file=.env transactionPracticeVanilla.js
 */
 
-import pool from  "./db.js";
+import pool from  "../../db.js";
 
 async function main() {
     let client;

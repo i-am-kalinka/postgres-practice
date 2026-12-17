@@ -1,17 +1,27 @@
-import pool from  "../db.js";
+/*
+node --env-file=.env transactionPractice.js
+*/
 
-import { isPositiveInteger } from "../inputValidation";
+import pool from  "../../db.js";
 
+import { isPositiveInteger } from "../../inputValidation.js";
 
-export async function transferInventory(sourceId, destinationId, quantity) {
+import express from "express";
+
+const app = express();
+
+app.use( express.json() );
+
+app.post("/inventory/transfers", async (req, res) => {
+    const { sourceId, destinationId, quantity } = req.body ?? {};
 
     if (
         !isPositiveInteger(sourceId) ||
         !isPositiveInteger(destinationId) ||
-        sourceId === destinationId ||
+        Number(sourceId) === Number(destinationId) ||
         !isPositiveInteger(quantity)
     ) {
-        return { msg: "Inavilid input" };
+        return res.status(400).json({ error: "Inavilid input" });
     }
 
     let client;
@@ -40,11 +50,11 @@ export async function transferInventory(sourceId, destinationId, quantity) {
             if (sourceResult.rows.length === 0) {
                 await client.query("ROLLBACK");
 
-                return { msg: "Warehouse doesn't exist" };
+                return res.status(404).json({ error: "Warehouse doesn't exist" });
             }
             await client.query("ROLLBACK");
 
-            return { msg: "Insufficient stock" };
+            return res.status(409).json({ error: "Insufficient stock" });
         }
 
         const additionResult = await client.query(`
@@ -59,18 +69,15 @@ export async function transferInventory(sourceId, destinationId, quantity) {
         if (additionResult.rowCount === 0) {
             await client.query("ROLLBACK");
 
-            return { msg: "Destination warehouse not found" };
+            return res.status(404).json({ error: "Destination warehouse not found" });
         }
 
         await client.query(`COMMIT`);
 
-        return { 
-            msg: "Success",
-            data: {
-                source: deductionResult.rows[0],
-                destination: additionResult.rows[0]
-            }
-        };
+        return res.status(200).json({
+            source: deductionResult.rows[0],
+            destination: additionResult.rows[0]
+        });
 
     } catch(err) {
         if (client !== undefined) {
@@ -86,9 +93,53 @@ export async function transferInventory(sourceId, destinationId, quantity) {
                 client = undefined;
             }
         }
-        return { msg: "Internal server error" };
+        return res.status(500).json({ error: "Internal server error" });
 
     } finally {
         client?.release();
     }
+});
+
+app.listen(3000, () => {
+    console.log("Server running on port 3000");
+});
+
+
+/*
+SELECT
+    pid,
+    state,
+    xact_start,
+    query
+FROM pg_stat_activity
+WHERE datname = current_database()
+    AND pid <> pg_backend_pid();
+*/
+
+
+async function concurrencyTest(url, options) {
+    const responses = await Promise.all([
+        fetch(url, options),
+        fetch(url, options)
+    ]);
+
+    for (const response of responses) {
+        console.log(response.status);
+        console.log(await response.json());
+    }
 }
+
+const testUrl = "http://localhost:3000/inventory/transfers";
+const testOptions = {
+    method: "POST",
+    headers: {
+        "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+        "sourceId": 1,
+        "destinationId": 2,
+        "quantity": 30
+    })
+};
+
+concurrencyTest(testUrl, testOptions);
