@@ -2,14 +2,22 @@ import express from "express";
 
 import { router as inventoryRouter } from "./inventoryRoutes.js";
 
+import { requestLogger } from "../middleware/requestLogger.js";
+import { errorHandler } from "../middleware/errorHandler.js";
+
+
 const app = express();
 
 app.use( express.json() );
 
+app.use(requestLogger);
+
 // Where the router is mounted (Prefix)
 app.use("/inventory", inventoryRouter);
 
-// app.post("/inventory/transfers", createTransfer);
+// Error-handling middleware
+app.use(errorHandler);
+
 
 app.listen(3000, () => {
     console.log("Server running on port 3000");
@@ -19,7 +27,7 @@ app.listen(3000, () => {
 node --env-file=.env inventory/inventoryApp.js
 */
 
-/*
+
 async function concurrencyTest(url, options) {
     const responses = await Promise.all([
         fetch(url, options),
@@ -45,5 +53,4 @@ const testOptions = {
     })
 };
 
-concurrencyTest(testUrl, testOptions);
-*/
+// concurrencyTest(testUrl, testOptions);

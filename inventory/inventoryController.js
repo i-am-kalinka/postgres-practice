@@ -5,7 +5,7 @@ Controller => HTTP Communication
 
 import { transferInventory } from "./inventoryService.js";
 
-export async function createTransfer(req, res) {
+export async function createTransfer(req, res, next) {
     const { sourceId, destinationId, quantity } = req.body ?? {};
 
     try {
@@ -37,9 +37,8 @@ export async function createTransfer(req, res) {
     } catch (err) {
         console.error(err);
 
-        return res.status(500).json({
-            error: "Internal server error"
-        });
+        // Forward the exception to Express
+        return next(err);
     }
 
 }
