@@ -59,4 +59,4 @@ function check(input) {
     }
     return true;
 }
-console.log( check("-5") );
+// console.log( check("-5") );

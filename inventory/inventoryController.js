@@ -13,7 +13,7 @@ export async function createTransfer(req, res, next) {
         const result = await transferInventory(sourceId, destinationId, quantity);
 
         if (result.msg === "INVALID_INPUT") {
-            return res.status(400).json({ error: "Inavilid input" });
+            return res.status(400).json({ error: "Invalid input" });
         }
 
         if (result.msg === "SOURCE_NOT_FOUND") {
@@ -35,7 +35,6 @@ export async function createTransfer(req, res, next) {
         throw new Error("Unknown service outcome");
 
     } catch (err) {
-        console.error(err);
 
         // Forward the exception to Express
         return next(err);
