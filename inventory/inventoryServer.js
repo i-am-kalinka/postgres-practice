@@ -5,7 +5,11 @@ app.listen(3000, () => {
 });
 
 /*
+Development
 node --env-file=.env inventory/inventoryServer.js
+
+Testing
+node --env-file=.env.test --test tests/inventory.test.js
 */
 
 
